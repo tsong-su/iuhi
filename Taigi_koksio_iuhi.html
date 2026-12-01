@@ -62,7 +62,7 @@
                 <i class="fa-solid fa-gamepad text-9xl"></i>
             </div>
             <div class="max-w-3xl relative z-10">
-                <h2 class="text-3xl sm:text-4xl font-black mt-1 mb-3 leading-tight drop-shadow">輕鬆學語，心適閣歡喜！</h2>
+                <h2 class="text-3xl sm:text-4xl font-black mt-1 mb-3 leading-tight drop-shadow">輕鬆學台語，心適閣歡喜！</h2>
                 <p class="text-emerald-50 text-base sm:text-lg leading-relaxed font-bold block mb-2">
                     先選下底教材版本，開始歡喜學習！
                 </p>
@@ -516,6 +516,19 @@
 
         const interactiveGamesData = [
             {
+                title: "各種郵票&互動遊戲",
+                desc: "包含二十四節氣、臺灣及離島燈塔與注音符號郵票地圖遊戲",
+                image: "Logo_toophinn_assets/紀257郵政一百週年紀念郵票.png",
+                fallbackIcon: "fa-envelopes-bulk",
+                gradient: "from-cyan-400 to-blue-600",
+                type: "submenu",
+                items: [
+                    { name: "二十四節氣互動學習與遊戲網頁", url: "https://tsong-su.github.io/iuhi/solar_game.html" },
+                    { name: "臺灣及離島燈塔郵票地圖", url: "https://tsong-su.github.io/iuhi/Taiwan_tingthah.html" },
+                    { name: "注音符號郵票&臺灣地圖", url: "https://tsong-su.github.io/iuhi/tsuim_huho_Taiwan.html" }
+                ]
+            },
+            {
                 title: "十二生相系列遊戲",
                 desc: "包含十二生肖互動、轉盤、迷宮與拍鼠遊戲",
                 image: "Logo_toophinn_assets/12_sennsiunn.png",
@@ -537,15 +550,6 @@
                 gradient: "from-emerald-400 to-teal-600",
                 type: "external",
                 url: "https://tsong-su.github.io/iuhi/time-game.html"
-            },
-            {
-                title: "二十四節氣互動學習與遊戲網頁",
-                desc: "認識二十四節氣並參與趣味互動",
-                image: "Logo_toophinn_assets/24_tsehkhui.png",
-                fallbackIcon: "fa-sun",
-                gradient: "from-cyan-400 to-blue-600",
-                type: "external",
-                url: "https://tsong-su.github.io/iuhi/solar_game.html"
             },
             {
                 title: "拼音教學網",
@@ -624,15 +628,6 @@
                     { name: "真平版 語詞拉霸機", url: "https://storage.googleapis.com/jen-pin-ebook-static-web/777-p-tai-05.html" },
                     { name: "康軒版 Wordwall + Kahoot! + AI語音小助教", url: "https://digitalmaster.knsh.com.tw/v3/pages/e/index.html#year=1151&field=tw&grade=all&item=instantquiz&bookcase=online&quiz=aitalk" }
                 ]
-            },
-            {
-                title: "臺灣及離島燈塔郵票地圖",
-                desc: "認識臺灣各地特色燈塔與相關台語詞彙趣味互動",
-                image: "",
-                fallbackIcon: "fa-tower-observation",
-                gradient: "from-sky-400 to-indigo-600",
-                type: "external",
-                url: "https://tsong-su.github.io/iuhi/Taiwan_tingthah.html"
             }
         ];
 
@@ -826,19 +821,21 @@
                     let isVideoOrPinyin = game.title === "拼音教學網" || game.title === "YouTube教學影片" || game.title === "真平&康軒互動遊戲";
                     let badgeText = isVideoOrPinyin ? '入來遮看' : '入來遮耍';
                     let actionText = isVideoOrPinyin ? '點tsia入去選影片' : '點tsia入去選遊戲';
+                    let modalBtnText = isVideoOrPinyin ? '入來遮看' : '入來遮耍';
+                    let modalSubtitle = isVideoOrPinyin ? '請選擇您想要觀看的項目：' : '請選擇您想要練習的遊戲：';
 
                     if (game.type === 'external') {
                         clickAction = `onclick="window.open('${game.url}', '_blank')"`;
                     } else if (game.type === 'submenu') {
                         let itemsJson = encodeURIComponent(JSON.stringify(game.items));
-                        clickAction = `onclick='openInteractiveSubmenu("${game.title}", JSON.decode || decodeURIComponent("${itemsJson}"), "${game.image || ''}")'`;
+                        clickAction = `onclick='openInteractiveSubmenu("${game.title}", JSON.decode || decodeURIComponent("${itemsJson}"), "${game.image || ''}", "${modalBtnText}", "${modalSubtitle}")'`;
                     } else if (game.type === 'youtubeSubmenu') {
                         let catsJson = encodeURIComponent(JSON.stringify(game.categories));
                         clickAction = `onclick='openYoutubeCategoriesModal("${game.title}", JSON.decode || decodeURIComponent("${catsJson}"))'`;
                     }
 
                     let imgOrIcon = game.image ? 
-                        `<img src="${game.image}" alt="${game.title}" class="w-full h-full object-cover" onerror="this.onerror=null; this.innerHTML='<i class=\\'fa-solid ${game.fallbackIcon} text-white text-2xl\\'></i>';">` : 
+                        `<img src="${game.image}" alt="${game.title}" class="w-full h-full object-cover" onerror="if(this.src.endsWith('.png')){this.src=this.src.replace('.png','.jpg');}else{this.onerror=null;this.parentElement.innerHTML='<i class=\\'fa-solid ${game.fallbackIcon} text-white text-2xl\\'></i>';}">` : 
                         `<i class="fa-solid ${game.fallbackIcon} text-white text-2xl"></i>`;
 
                     return `
@@ -863,14 +860,14 @@
                 }).join('');
 
                 container.innerHTML = `
-                    <div class="mb-8 flex items-center justify-between">
+                    <div class="mb-8 flex items-center justify-between gap-4">
                         <div>
                             <span class="px-4.5 py-2 rounded-2xl text-sm font-black shadow bg-emerald-500 text-white border-2 border-emerald-600 mb-2 inline-block">
                                 <i class="fa-solid fa-puzzle-piece mr-2"></i>互動遊戲專區
                             </span>
-                            <h3 class="text-2xl sm:text-3xl font-black text-slate-800">十二生相、時間軸與節氣趣味學習</h3>
+                            <h3 class="text-xl sm:text-2xl lg:text-3xl font-black text-slate-800 leading-snug">咱來耍遊戲，有的靠記持，有的拚運氣，佮意做你試，毋免佮人比，你是一粒一。</h3>
                         </div>
-                        <button onclick="goHome()" class="px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-black rounded-2xl text-sm border-2 border-slate-300 shadow-sm transition-all flex items-center">
+                        <button onclick="goHome()" class="px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-black rounded-2xl text-sm border-2 border-slate-300 shadow-sm transition-all flex items-center flex-shrink-0">
                             <i class="fa-solid fa-arrow-left mr-2"></i> 返回頭頁
                         </button>
                     </div>
@@ -971,12 +968,14 @@
                     let isVideoOrPinyin = game.title === "拼音教學網" || game.title === "YouTube教學影片" || game.title === "真平&康軒互動遊戲";
                     let actionText = isVideoOrPinyin ? '點tsia入去選影片' : '點tsia入去選遊戲';
                     let badgeText = isVideoOrPinyin ? '入來遮看' : '入來遮耍';
+                    let modalBtnText = isVideoOrPinyin ? '入來遮看' : '入來遮耍';
+                    let modalSubtitle = isVideoOrPinyin ? '請選擇您想要觀看的項目：' : '請選擇您想要練習的遊戲：';
 
                     if (game.type === 'external') {
                         clickAction = `onclick="window.open('${game.url}', '_blank')"`;
                     } else if (game.type === 'submenu') {
                         let itemsJson = encodeURIComponent(JSON.stringify(game.items));
-                        clickAction = `onclick='openInteractiveSubmenu("${game.title}", JSON.decode || decodeURIComponent("${itemsJson}"), "${game.image || ''}")'`;
+                        clickAction = `onclick='openInteractiveSubmenu("${game.title}", JSON.decode || decodeURIComponent("${itemsJson}"), "${game.image || ''}", "${modalBtnText}", "${modalSubtitle}")'`;
                     } else if (game.type === 'youtubeSubmenu') {
                         let catsJson = encodeURIComponent(JSON.stringify(game.categories));
                         clickAction = `onclick='openYoutubeCategoriesModal("${game.title}", JSON.decode || decodeURIComponent("${catsJson}"))'`;
@@ -1023,20 +1022,31 @@
             
             let items = typeof encodedItems === 'string' ? JSON.parse(decodeURIComponent(encodedItems)) : encodedItems;
 
-            let lessonsButtons = items.map((lesson, idx) => `
+            const rainbowPalettes = [
+                { bg: 'bg-amber-50 hover:bg-amber-500 border-amber-300', num: 'bg-amber-400 group-hover:text-amber-600 text-amber-950', btn: 'group-hover:bg-amber-600 text-amber-700 border-amber-200' },
+                { bg: 'bg-sky-50 hover:bg-sky-500 border-sky-300', num: 'bg-sky-400 group-hover:text-sky-600 text-white', btn: 'group-hover:bg-sky-600 text-sky-700 border-sky-200' },
+                { bg: 'bg-emerald-50 hover:bg-emerald-500 border-emerald-300', num: 'bg-emerald-400 group-hover:text-emerald-600 text-emerald-950', btn: 'group-hover:bg-emerald-600 text-emerald-700 border-emerald-200' },
+                { bg: 'bg-purple-50 hover:bg-purple-500 border-purple-300', num: 'bg-purple-400 group-hover:text-purple-600 text-white', btn: 'group-hover:bg-purple-600 text-purple-700 border-purple-200' },
+                { bg: 'bg-rose-50 hover:bg-rose-500 border-rose-300', num: 'bg-rose-400 group-hover:text-rose-600 text-white', btn: 'group-hover:bg-rose-600 text-rose-700 border-rose-200' }
+            ];
+
+            let lessonsButtons = items.map((lesson, idx) => {
+                const p = rainbowPalettes[idx % rainbowPalettes.length];
+                return `
                 <a href="${lesson.url}" target="_blank"
-                   class="flex items-center justify-between p-4 bg-amber-50 hover:bg-amber-500 hover:text-white border-2 border-amber-200 rounded-2xl font-black text-slate-800 shadow-sm transition-all group">
+                   class="flex items-center justify-between p-4 ${p.bg} hover:text-white border-2 rounded-2xl font-black text-slate-800 shadow-sm transition-all group">
                     <div class="flex items-center space-x-3">
-                        <span class="w-9 h-9 rounded-xl bg-amber-400 group-hover:bg-white group-hover:text-amber-600 text-amber-950 flex items-center justify-center text-sm shadow">
+                        <span class="w-9 h-9 rounded-xl ${p.num} group-hover:bg-white flex items-center justify-center text-sm shadow transition-colors">
                             ${idx + 1}
                         </span>
                         <span class="text-base">${lesson.name}</span>
                     </div>
-                    <span class="text-sm bg-white group-hover:bg-amber-600 group-hover:text-white text-amber-700 px-4 py-1.5 rounded-2xl shadow-sm border border-amber-200 flex items-center">
+                    <span class="text-sm bg-white ${p.btn} group-hover:text-white px-4 py-1.5 rounded-2xl shadow-sm border flex items-center transition-colors">
                         入來遮耍 <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
                     </span>
                 </a>
-            `).join('');
+                `;
+            }).join('');
 
             modalContent.innerHTML = `
                 <div class="text-center mb-6">
@@ -1050,7 +1060,7 @@
                     <h3 class="text-xl font-black text-slate-800 mb-1">${gameName}</h3>
                     <p class="text-slate-500 text-xs font-bold">請選擇您想要練習的課次：</p>
                 </div>
-                <div class="space-y-3 max-h-64 overflow-y-auto pr-1">
+                <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
                     ${lessonsButtons}
                 </div>
                 <div class="mt-6 text-center">
@@ -1067,7 +1077,7 @@
             }, 10);
         }
 
-        function openInteractiveSubmenu(title, encodedItems, customImg) {
+        function openInteractiveSubmenu(title, encodedItems, customImg, btnText = '入來遮看', subtitleText = '請選擇您想要觀看的項目：') {
             const modal = document.getElementById('lessonModal');
             const container = document.getElementById('modalContainer');
             const modalContent = document.getElementById('modalContent');
@@ -1075,36 +1085,47 @@
             let items = typeof encodedItems === 'string' ? JSON.parse(decodeURIComponent(encodedItems)) : encodedItems;
 
             let iconHtml = customImg ? 
-                `<img src="${customImg}" alt="${title}" class="w-full h-full object-cover" onerror="this.onerror=null; this.innerHTML='<i class=\\'fa-solid fa-puzzle-piece text-white\\'></i>';">` : 
+                `<img src="${customImg}" alt="${title}" class="w-full h-full object-cover" onerror="if(this.src.endsWith('.png')){this.src=this.src.replace('.png','.jpg');}else{this.onerror=null;this.parentElement.innerHTML='<i class=\\'fa-solid fa-puzzle-piece text-emerald-600\\'></i>';}">` : 
                 `<i class="fa-solid fa-puzzle-piece"></i>`;
 
-            let subButtons = items.map((item, idx) => `
+            const colorfulPalettes = [
+                { bg: 'bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-500 hover:to-orange-500 border-amber-300', num: 'bg-amber-400 group-hover:text-orange-600 text-amber-950', btn: 'group-hover:bg-orange-600 text-orange-700 border-amber-200' },
+                { bg: 'bg-gradient-to-r from-sky-50 to-indigo-50 hover:from-sky-500 hover:to-indigo-500 border-sky-300', num: 'bg-sky-400 group-hover:text-indigo-600 text-white', btn: 'group-hover:bg-indigo-600 text-sky-700 border-sky-200' },
+                { bg: 'bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-500 hover:to-pink-500 border-rose-300', num: 'bg-rose-400 group-hover:text-pink-600 text-white', btn: 'group-hover:bg-pink-600 text-rose-700 border-rose-200' },
+                { bg: 'bg-gradient-to-r from-purple-50 to-fuchsia-50 hover:from-purple-500 hover:to-fuchsia-500 border-purple-300', num: 'bg-purple-400 group-hover:text-fuchsia-600 text-white', btn: 'group-hover:bg-fuchsia-600 text-purple-700 border-purple-200' },
+                { bg: 'bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-500 hover:to-teal-500 border-emerald-300', num: 'bg-emerald-400 group-hover:text-teal-600 text-emerald-950', btn: 'group-hover:bg-teal-600 text-emerald-700 border-emerald-200' }
+            ];
+
+            let subButtons = items.map((item, idx) => {
+                const p = colorfulPalettes[idx % colorfulPalettes.length];
+                return `
                 <a href="${item.url}" target="_blank"
-                   class="flex items-center justify-between p-4 bg-emerald-50 hover:bg-emerald-600 hover:text-white border-2 border-emerald-200 rounded-2xl font-black text-slate-800 shadow-sm transition-all group">
+                   class="flex items-center justify-between p-4 ${p.bg} hover:text-white border-2 rounded-2xl font-black text-slate-800 shadow-sm transition-all group">
                     <div class="flex items-center space-x-3">
-                        <span class="w-9 h-9 rounded-xl bg-emerald-400 group-hover:bg-white group-hover:text-emerald-600 text-emerald-950 flex items-center justify-center text-sm shadow">
+                        <span class="w-9 h-9 rounded-xl ${p.num} group-hover:bg-white flex items-center justify-center text-sm shadow transition-colors">
                             ${idx + 1}
                         </span>
                         <span class="text-base">${item.name}</span>
                     </div>
-                    <span class="text-sm bg-white group-hover:bg-emerald-700 group-hover:text-white text-emerald-700 px-4 py-1.5 rounded-2xl shadow-sm border border-emerald-200 flex items-center">
-                        入來遮看 <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
+                    <span class="text-sm bg-white ${p.btn} group-hover:text-white px-4 py-1.5 rounded-2xl shadow-sm border flex items-center transition-colors">
+                        ${btnText} <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
                     </span>
                 </a>
-            `).join('');
+                `;
+            }).join('');
 
             modalContent.innerHTML = `
                 <div class="text-center mb-6">
-                    <div class="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl mb-3 text-2xl shadow-inner border-2 border-emerald-300 overflow-hidden">
+                    <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-tr from-amber-100 via-sky-100 to-rose-100 text-emerald-600 rounded-2xl mb-3 text-2xl shadow-inner border-2 border-amber-300 overflow-hidden">
                         ${iconHtml}
                     </div>
                     <div class="flex justify-center items-center space-x-2 mb-2">
-                        <span class="text-xs font-black bg-emerald-400 text-emerald-950 px-3.5 py-1.5 rounded-xl">互動遊戲區</span>
+                        <span class="text-xs font-black bg-gradient-to-r from-amber-400 via-rose-400 to-indigo-400 text-white px-3.5 py-1.5 rounded-xl shadow-xs">互動遊戲區</span>
                     </div>
                     <h3 class="text-xl font-black text-slate-800 mb-1">${title}</h3>
-                    <p class="text-slate-500 text-xs font-bold">請選擇您想要觀看的項目：</p>
+                    <p class="text-slate-500 text-xs font-bold">${subtitleText}</p>
                 </div>
-                <div class="space-y-3 max-h-64 overflow-y-auto pr-1">
+                <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
                     ${subButtons}
                 </div>
                 <div class="mt-6 text-center">
@@ -1128,37 +1149,45 @@
             
             let categories = typeof encodedCategories === 'string' ? JSON.parse(decodeURIComponent(encodedCategories)) : encodedCategories;
 
+            const videoPalettes = [
+                'bg-rose-50 hover:bg-rose-500 border-rose-200',
+                'bg-amber-50 hover:bg-amber-500 border-amber-200',
+                'bg-sky-50 hover:bg-sky-500 border-sky-200',
+                'bg-purple-50 hover:bg-purple-500 border-purple-200'
+            ];
+
             let categoriesHtml = categories.map((cat, cIdx) => {
-                let itemsHtml = cat.items.map((item, iIdx) => `
-                    <a href="${item.url}" target="_blank"
-                       class="flex items-center justify-between p-3 bg-red-50 hover:bg-red-500 hover:text-white border border-red-200 rounded-xl font-black text-slate-800 shadow-xs transition-all group my-1">
-                        <div class="flex items-center space-x-2.5 overflow-hidden">
-                            <span class="w-7 h-7 rounded-lg bg-red-400 group-hover:bg-white group-hover:text-red-600 text-white flex items-center justify-center text-xs shadow flex-shrink-0">
-                                ${iIdx + 1}
+                const vBg = videoPalettes[cIdx % videoPalettes.length];
+                let videoItemsHtml = cat.items.map((video, vIdx) => `
+                    <a href="${video.url}" target="_blank"
+                       class="flex items-center justify-between p-3 ${vBg} hover:text-white border rounded-xl font-bold text-slate-700 shadow-xs transition-all group mb-2">
+                        <div class="flex items-center space-x-2.5 pr-2">
+                            <span class="w-6 h-6 rounded-lg bg-red-500 text-white group-hover:bg-white group-hover:text-red-600 flex items-center justify-center text-xs flex-shrink-0 transition-colors">
+                                <i class="fa-solid fa-play"></i>
                             </span>
-                            <span class="text-sm truncate">${item.name}</span>
+                            <span class="text-sm leading-snug">${video.name}</span>
                         </div>
-                        <span class="text-xs bg-white group-hover:bg-red-600 group-hover:text-white text-red-600 px-3 py-1 rounded-xl shadow-xs border border-red-200 flex items-center flex-shrink-0 ml-2">
-                            觀看影片 <i class="fa-solid fa-arrow-right ml-1 text-2xs"></i>
+                        <span class="text-xs bg-white text-red-600 group-hover:bg-red-600 group-hover:text-white px-3 py-1 rounded-xl shadow-xs border border-red-200 flex items-center flex-shrink-0 transition-colors font-black">
+                            入來遮看 <i class="fa-solid fa-arrow-right ml-1"></i>
                         </span>
                     </a>
                 `).join('');
 
                 return `
-                    <div class="mb-5 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
-                        <h4 class="text-base font-black text-slate-800 mb-2.5 flex items-center">
-                            <i class="fa-solid fa-folder-open mr-2 text-red-500"></i>${cat.categoryName}
+                    <div class="mb-5 last:mb-0">
+                        <h4 class="font-black text-slate-800 text-base mb-2.5 px-3 py-1.5 bg-slate-100 rounded-xl border-l-4 border-red-500">
+                            ${cat.categoryName}
                         </h4>
-                        <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                            ${itemsHtml}
+                        <div class="pl-1">
+                            ${videoItemsHtml}
                         </div>
                     </div>
                 `;
             }).join('');
 
             modalContent.innerHTML = `
-                <div class="text-center mb-4">
-                    <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 text-red-600 rounded-2xl mb-2 text-2xl shadow-inner border-2 border-red-300">
+                <div class="text-center mb-5">
+                    <div class="inline-flex items-center justify-center w-14 h-14 bg-red-100 text-red-600 rounded-2xl mb-2 text-2xl shadow-inner border-2 border-red-300">
                         <i class="fa-brands fa-youtube"></i>
                     </div>
                     <div class="flex justify-center items-center space-x-2 mb-1">
