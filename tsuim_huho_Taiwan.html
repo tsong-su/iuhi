@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注音符號郵票&amp;臺灣地圖</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .content-area {
+            height: calc(100vh - 4rem);
+        }
+        /* 地圖舞台 */
+        .map-stage {
+            overflow: hidden;
+            background: #e0f2fe;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 10;
+        }
+        /* 注音符號圓形立體徽章 */
+        .zhuyin-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.15rem;
+            color: #ffffff;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.28);
+            transition: transform 0.15s ease;
+            cursor: pointer;
+        }
+        .zhuyin-badge:hover {
+            transform: scale(1.18);
+        }
+        .leaflet-div-icon {
+            background: transparent;
+            border: none;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-amber-50/40 flex flex-col h-screen">
+
+    <!-- 頂部導覽列：活潑琥珀橘紅漸層 -->
+    <header class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white h-16 flex items-center justify-between px-4 sm:px-6 shadow-md z-20 relative">
+        <div class="flex items-center min-w-0">
+            <img src="https://raw.githubusercontent.com/tsong-su/iuhi/main/logo.png" alt="Logo" class="h-9 w-auto mr-2.5 object-contain drop-shadow" onerror="this.style.display='none'">
+            <h1 class="text-base sm:text-xl font-bold tracking-wide truncate">注音符號郵票&amp;臺灣地圖</h1>
+        </div>
+
+        <div class="flex items-center">
+            <button type="button" onclick="flyToAll()" class="bg-amber-700 hover:bg-amber-800 text-white text-xs sm:text-sm font-bold py-1.5 px-3.5 rounded-lg shadow transition">全臺視角</button>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex flex-col md:flex-row flex-1 content-area relative">
+        <!-- 左側清單 -->
+        <aside class="w-full md:w-1/3 lg:w-1/4 bg-white shadow-lg flex flex-col z-20 h-[42vh] md:h-full">
+            <div class="p-3 border-b border-orange-100 bg-orange-50/60">
+                <div class="flex flex-wrap gap-1.5" id="region-filters">
+                    <button type="button" data-region="全部" onclick="filterRegion('全部')" class="region-btn px-2.5 py-1 rounded-full text-xs font-bold bg-orange-500 text-white">全部 (37)</button>
+                    <button type="button" data-region="北部地區" onclick="filterRegion('北部地區')" class="region-btn px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700">北部 (12)</button>
+                    <button type="button" data-region="中部地區" onclick="filterRegion('中部地區')" class="region-btn px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">中部 (8)</button>
+                    <button type="button" data-region="南部地區" onclick="filterRegion('南部地區')" class="region-btn px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">南部 (7)</button>
+                    <button type="button" data-region="東部+離島地區" onclick="filterRegion('東部+離島地區')" class="region-btn px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">東部+離島 (10)</button>
+                </div>
+            </div>
+            <div class="overflow-y-auto flex-1 custom-scrollbar" id="stamp-list"></div>
+        </aside>
+
+        <!-- 右側地圖舞台 -->
+        <section class="w-full md:w-2/3 lg:w-3/4 h-[58vh] md:h-full relative z-10 map-stage" id="map-stage">
+            <div id="map"></div>
+
+            <!-- 郵票資訊彈出視窗 -->
+            <div id="stamp-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onclick="closeModal(event)">
+                <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-orange-100" onclick="event.stopPropagation()">
+                    <div class="bg-amber-50 p-3 flex justify-center relative border-b border-orange-100">
+                        <img id="modal-img" src="" alt="" class="max-h-56 w-auto object-contain rounded shadow-sm">
+                        <div id="modal-fallback" class="hidden w-full h-44 flex flex-col items-center justify-center bg-orange-100/70 rounded-lg text-orange-800 p-4 text-center">
+                            <span id="modal-fallback-zhuyin" class="text-3xl font-black mb-1"></span>
+                            <span id="modal-fallback-msg" class="text-xs font-medium"></span>
+                        </div>
+                        <button type="button" onclick="hideModal()" class="absolute top-2.5 right-2.5 bg-white/90 hover:bg-white text-slate-700 rounded-full w-8 h-8 flex items-center justify-center shadow font-bold">✕</button>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span id="modal-badge" class="zhuyin-badge !w-9 !h-9 !text-base !border-0 !shadow-none"></span>
+                                <h2 id="modal-place" class="text-xl font-bold text-slate-800"></h2>
+                            </div>
+                            <button type="button" id="modal-audio-btn" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-xs px-3 py-2 rounded-full transition">🔊 臺語發音</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3">
+                            <span id="modal-region" class="text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+                            <span id="modal-county" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700"></span>
+                        </div>
+                        <div class="bg-amber-50/80 border border-amber-100 rounded-xl p-3">
+                            <div class="text-xs font-bold text-orange-700 mb-1">✨ 縣市與地方特色</div>
+                            <p id="modal-feature" class="text-sm text-slate-700 leading-relaxed"></p>
+                        </div>
+                        <a id="modal-map-link" href="#" target="_blank" rel="noopener noreferrer" 
+                           class="mt-3 flex items-center justify-center w-full bg-orange-50 hover:bg-orange-100 text-orange-700 py-2 px-3 rounded-xl border border-orange-200 transition-colors text-xs font-bold shadow-sm text-center leading-snug">
+                            🗺️ Google 地圖認識此地
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 友善訊息提示框（取代 alert） -->
+    <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 bg-slate-800 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xl transition-opacity"></div>
+    <audio id="global-audio-player" preload="none"></audio>
+
+    <script>
+        // GitHub 靜態資源庫路徑：game4_assets
+        const GITHUB_ASSETS_BASE = "https://raw.githubusercontent.com/tsong-su/iuhi/main/game4_assets/";
+
+        // 各區域對應活潑配色
+        const REGION_STYLES = {
+            "北部地區": { badge: "bg-sky-500", text: "text-sky-600", pill: "bg-sky-100 text-sky-800" },
+            "中部地區": { badge: "bg-amber-500", text: "text-amber-600", pill: "bg-amber-100 text-amber-800" },
+            "南部地區": { badge: "bg-rose-500", text: "text-rose-600", pill: "bg-rose-100 text-rose-800" },
+            "東部+離島地區": { badge: "bg-emerald-500", text: "text-emerald-600", pill: "bg-emerald-100 text-emerald-800" }
+        };
+
+        // 37 個注音符號郵票完整資料（含精準 Google 地圖搜尋關鍵字）
+        const stampsData = [
+            { id: 1, zhuyin: "ㄢ", place: "安樂", region: "北部地區", county: "基隆市", feature: "基隆市；安樂、大武崙砲台。", mapQuery: "基隆市安樂區大武崙砲台", lat: 25.151, lng: 121.725 },
+            { id: 2, zhuyin: "ㄕ", place: "石門", region: "北部地區", county: "新北市", feature: "新北市；石門、老梅綠石槽。", mapQuery: "新北市石門區老梅綠石槽", lat: 25.290, lng: 121.568 },
+            { id: 3, zhuyin: "ㄅ", place: "北投", region: "北部地區", county: "臺北市", feature: "臺北市；北投、溫泉。", mapQuery: "臺北市北投溫泉", lat: 25.132, lng: 121.503 },
+            { id: 4, zhuyin: "ㄙ", place: "三峽", region: "北部地區", county: "新北市", feature: "新北市；三峽、金牛角麵包。", mapQuery: "新北市三峽老街金牛角麵包", lat: 24.934, lng: 121.369 },
+            { id: 5, zhuyin: "ㄍ", place: "觀音", region: "北部地區", county: "桃園市", feature: "桃園市；觀音、蓮花。", mapQuery: "桃園市觀音區蓮花園休閒農業區", lat: 25.036, lng: 121.078 },
+            { id: 6, zhuyin: "ㄒ", place: "新埔", region: "北部地區", county: "新竹縣", feature: "新竹縣；新埔、柿餅。", mapQuery: "新竹縣新埔鎮味衛佳柿餅教育農園", lat: 24.829, lng: 121.077 },
+            { id: 7, zhuyin: "ㄜ", place: "峨嵋", region: "北部地區", county: "新竹縣", feature: "新竹縣；峨眉、細茅埔吊橋。", mapQuery: "新竹縣峨眉鄉細茅埔吊橋", lat: 24.686, lng: 121.015 },
+            { id: 8, zhuyin: "ㄡ", place: "後龍", region: "北部地區", county: "苗栗縣", feature: "苗栗縣；後龍、西瓜。", mapQuery: "苗栗縣後龍鎮西瓜", lat: 24.615, lng: 120.788 },
+            { id: 9, zhuyin: "ㄛ", place: "卓蘭", region: "北部地區", county: "苗栗縣", feature: "苗栗縣；卓蘭、葡萄。", mapQuery: "苗栗縣卓蘭鎮葡萄", lat: 24.312, lng: 120.826 },
+            { id: 10, zhuyin: "ㄊ", place: "頭份", region: "北部地區", county: "苗栗縣", feature: "苗栗縣；頭份、油桐花。", mapQuery: "苗栗縣頭份市油桐花", lat: 24.688, lng: 120.899 },
+            { id: 11, zhuyin: "ㄨ", place: "文山", region: "北部地區", county: "臺北市", feature: "臺北市；文山、臺北市立動物園、貓空纜車。", mapQuery: "臺北市文山區臺北市立動物園 貓空纜車", lat: 24.998, lng: 121.570 },
+            { id: 12, zhuyin: "ㄆ", place: "平溪", region: "北部地區", county: "新北市", feature: "新北市；平溪、天燈。", mapQuery: "新北市平溪區平溪天燈", lat: 25.026, lng: 121.739 },
+
+            { id: 13, zhuyin: "ㄌ", place: "鹿谷", region: "中部地區", county: "南投縣", feature: "南投鄉；鹿谷、茶。", mapQuery: "南投縣鹿谷鄉茶葉文化館", lat: 23.746, lng: 120.753 },
+            { id: 14, zhuyin: "ㄎ", place: "口湖", region: "中部地區", county: "雲林縣", feature: "雲林縣；口湖、烏魚子。", mapQuery: "雲林縣口湖鄉烏魚子", lat: 23.583, lng: 120.181 },
+            { id: 15, zhuyin: "ㄏ", place: "后里", region: "中部地區", county: "臺中市", feature: "臺中市；后里、馬場。", mapQuery: "臺中市后里區后里馬場", lat: 24.306, lng: 120.713 },
+            { id: 16, zhuyin: "ㄐ", place: "集集", region: "中部地區", county: "南投縣", feature: "南投縣；集集、集集車站。", mapQuery: "南投縣集集鎮集集車站", lat: 23.826, lng: 120.785 },
+            { id: 17, zhuyin: "ㄓ", place: "彰化", region: "中部地區", county: "彰化縣", feature: "彰化縣；彰化、大佛。", mapQuery: "彰化縣彰化市八卦山大佛", lat: 24.076, lng: 120.544 },
+            { id: 18, zhuyin: "ㄘ", place: "莿桐", region: "中部地區", county: "雲林縣", feature: "雲林縣；莿桐、蒜。", mapQuery: "雲林縣莿桐鄉蒜頭", lat: 23.760, lng: 120.504 },
+            { id: 19, zhuyin: "ㄩ", place: "魚池", region: "中部地區", county: "南投縣", feature: "南投縣；魚池、日月潭拉魯島。", mapQuery: "南投縣魚池鄉日月潭拉魯島", lat: 23.896, lng: 120.936 },
+            { id: 20, zhuyin: "ㄦ", place: "二水", region: "中部地區", county: "彰化縣", feature: "彰化縣；二水、蒸汽火車頭。", mapQuery: "彰化縣二水鄉蒸汽火車頭", lat: 23.814, lng: 120.617 },
+
+            { id: 21, zhuyin: "ㄚ", place: "阿里山", region: "南部地區", county: "嘉義縣", feature: "嘉義縣；阿里山、櫻花。", mapQuery: "嘉義縣阿里山國家森林遊樂區櫻花", lat: 23.510, lng: 120.803 },
+            { id: 22, zhuyin: "ㄗ", place: "左鎮", region: "南部地區", county: "臺南市", feature: "臺南市；左鎮、草山月世界。", mapQuery: "臺南市左鎮區草山月世界", lat: 23.058, lng: 120.403 },
+            { id: 23, zhuyin: "ㄥ", place: "恆春", region: "南部地區", county: "屏東縣", feature: "屏東縣；恆春、洋蔥。", mapQuery: "屏東縣恆春鎮洋蔥", lat: 22.002, lng: 120.745 },
+            { id: 24, zhuyin: "ㄉ", place: "東港", region: "南部地區", county: "屏東縣", feature: "屏東縣；東港、黑鮪魚。", mapQuery: "屏東縣東港鎮黑鮪魚", lat: 22.466, lng: 120.449 },
+            { id: 25, zhuyin: "ㄑ", place: "旗山", region: "南部地區", county: "高雄市", feature: "高雄市；旗山、香蕉。", mapQuery: "高雄市旗山區香蕉", lat: 22.889, lng: 120.483 },
+            { id: 26, zhuyin: "ㄠ", place: "鳥松", region: "南部地區", county: "高雄市", feature: "高雄市；鳥松、澄清湖九曲橋。", mapQuery: "高雄市鳥松區澄清湖九曲橋", lat: 22.657, lng: 120.365 },
+            { id: 27, zhuyin: "ㄝ", place: "茄萣", region: "南部地區", county: "高雄市", feature: "高雄市；茄萣、茄萣濕地、黑面琵鷺。", mapQuery: "高雄市茄萣區茄萣濕地黑面琵鷺", lat: 22.905, lng: 120.183 },
+
+            { id: 28, zhuyin: "一", place: "宜蘭", region: "東部+離島地區", county: "宜蘭縣", feature: "宜蘭縣；宜蘭、金棗。", mapQuery: "宜蘭縣宜蘭市金棗", lat: 24.757, lng: 121.753 },
+            { id: 29, zhuyin: "ㄤ", place: "壯圍", region: "東部+離島地區", county: "宜蘭縣", feature: "宜蘭縣；壯圍、哈密瓜。", mapQuery: "宜蘭縣壯圍鄉哈密瓜", lat: 24.748, lng: 121.784 },
+            { id: 30, zhuyin: "ㄈ", place: "富里", region: "東部+離島地區", county: "花蓮縣", feature: "花蓮縣；富里、金針花。", mapQuery: "花蓮縣富里鄉六十石山金針花", lat: 23.175, lng: 121.248 },
+            { id: 31, zhuyin: "ㄖ", place: "瑞穗", region: "東部+離島地區", county: "花蓮縣", feature: "花蓮縣；瑞穗、洛神花。", mapQuery: "花蓮縣瑞穗鄉洛神花", lat: 23.497, lng: 121.375 },
+            { id: 32, zhuyin: "ㄋ", place: "南竿", region: "東部+離島地區", county: "連江縣", feature: "連江縣；南竿、八八坑道。", mapQuery: "連江縣南竿鄉八八坑道", lat: 26.150, lng: 119.946 },
+            { id: 33, zhuyin: "ㄔ", place: "池上", region: "東部+離島地區", county: "臺東縣", feature: "臺東縣；池上、稻米。", mapQuery: "臺東縣池上鄉池上米", lat: 23.122, lng: 121.222 },
+            { id: 34, zhuyin: "ㄟ", place: "卑南", region: "東部+離島地區", county: "臺東縣", feature: "臺東縣；卑南、釋迦。", mapQuery: "臺東縣卑南鄉釋迦", lat: 22.786, lng: 121.083 },
+            { id: 35, zhuyin: "ㄞ", place: "白沙", region: "東部+離島地區", county: "澎湖縣", feature: "澎湖縣；白沙、吉貝嶼。", mapQuery: "澎湖縣白沙鄉吉貝嶼", lat: 23.663, lng: 119.596 },
+            { id: 36, zhuyin: "ㄇ", place: "馬公", region: "東部+離島地區", county: "澎湖縣", feature: "澎湖縣；馬公、西瀛虹橋。", mapQuery: "澎湖縣馬公市西瀛虹橋", lat: 23.565, lng: 119.566 },
+            { id: 37, zhuyin: "ㄣ", place: "金城", region: "東部+離島地區", county: "金門縣", feature: "金門縣；金城、風獅爺。", mapQuery: "金門縣金城鎮風獅爺", lat: 24.432, lng: 118.318 }
+        ];
+
+        let map;
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast-box");
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove("hidden");
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add("hidden"), 3000);
+        }
+
+        function getStampImgUrl(id) {
+            return `${GITHUB_ASSETS_BASE}stamp${id}.jpg`;
+        }
+
+        function getStampAudioUrl(id) {
+            return `${GITHUB_ASSETS_BASE}stamp${id}.mp3`;
+        }
+
+        function initMap() {
+            map = L.map("map", { center: [23.85, 120.9], zoom: 7 });
+            L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}", {
+                attribution: "&copy; 內政部國土測繪中心",
+                maxZoom: 18
+            }).addTo(map);
+
+            stampsData.forEach((item) => {
+                const style = REGION_STYLES[item.region] || REGION_STYLES["北部地區"];
+                const icon = L.divIcon({
+                    html: `<div class="zhuyin-badge ${style.badge}" title="${item.zhuyin} ${item.place}">${item.zhuyin}</div>`,
+                    iconSize: [38, 38],
+                    iconAnchor: [19, 19]
+                });
+                const marker = L.marker([item.lat, item.lng], { icon }).addTo(map);
+                marker.on("click", () => openStampModal(item));
+            });
+        }
+
+        function renderList(regionFilter = "全部") {
+            const container = document.getElementById("stamp-list");
+            const filtered = regionFilter === "全部"
+                ? stampsData
+                : stampsData.filter((s) => s.region === regionFilter);
+
+            container.innerHTML = filtered.map((item) => {
+                const style = REGION_STYLES[item.region] || REGION_STYLES["北部地區"];
+                return `
+                    <div onclick="focusStamp(${item.id})" class="px-4 py-3 border-b border-slate-100 hover:bg-orange-50/60 cursor-pointer flex items-center justify-between transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="zhuyin-badge ${style.badge} flex-shrink-0">${item.zhuyin}</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-base ${style.text} truncate">${item.place}</div>
+                                <div class="text-xs text-slate-500 truncate">${item.feature}</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full ml-2 flex-shrink-0 ${style.pill}">${item.county}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function filterRegion(region) {
+            document.querySelectorAll(".region-btn").forEach((btn) => {
+                const active = btn.dataset.region === region;
+                btn.classList.toggle("bg-orange-500", active);
+                btn.classList.toggle("text-white", active);
+            });
+            renderList(region);
+        }
+
+        function focusStamp(id) {
+            const item = stampsData.find((s) => s.id === id);
+            if (!item || !map) return;
+            map.setView([item.lat, item.lng], 11, { animate: true });
+            openStampModal(item);
+        }
+
+        function flyToAll() {
+            if (!map) return;
+            map.setView([23.85, 120.9], 7, { animate: true });
+        }
+
+        function playAudio(id) {
+            const player = document.getElementById("global-audio-player");
+            const btn = document.getElementById("modal-audio-btn");
+            if (!player) return;
+
+            player.pause();
+            player.currentTime = 0;
+
+            const candidates = [
+                `${GITHUB_ASSETS_BASE}stamp${id}.mp3`,
+                `${GITHUB_ASSETS_BASE}stamp${id}.MP3`,
+                `${GITHUB_ASSETS_BASE}Stamp${id}.mp3`
+            ];
+            let attempt = 0;
+
+            if (btn) btn.textContent = "⏳ 讀取音檔...";
+
+            const tryPlay = () => {
+                if (attempt >= candidates.length) {
+                    if (btn) btn.textContent = "🔊 臺語發音";
+                    showToast(`無法播放音檔，請確認 game4_assets/stamp${id}.mp3 是否存在或瀏覽器未靜音。`);
+                    return;
+                }
+                player.src = candidates[attempt++];
+                player.load();
+                const playPromise = player.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        if (btn) btn.textContent = "🎶 播放中...";
+                    }).catch(() => {
+                        tryPlay();
+                    });
+                }
+            };
+
+            player.onerror = () => tryPlay();
+            player.onended = () => {
+                if (btn) btn.textContent = "🔊 臺語發音";
+            };
+
+            tryPlay();
+        }
+
+        function openStampModal(item) {
+            const style = REGION_STYLES[item.region] || REGION_STYLES["北部地區"];
+            const modal = document.getElementById("stamp-modal");
+            const img = document.getElementById("modal-img");
+            const fallback = document.getElementById("modal-fallback");
+
+            fallback.classList.add("hidden");
+            img.classList.remove("hidden");
+            img.dataset.retry = "0";
+            img.src = getStampImgUrl(item.id);
+            img.alt = `${item.zhuyin} ${item.place} 郵票`;
+            img.onerror = () => {
+                const step = parseInt(img.dataset.retry || "0", 10);
+                const candidates = [
+                    `${GITHUB_ASSETS_BASE}stamp${item.id}.JPG`,
+                    `${GITHUB_ASSETS_BASE}Stamp${item.id}.jpg`,
+                    `${GITHUB_ASSETS_BASE}stamp${item.id}.png`
+                ];
+                if (step < candidates.length) {
+                    img.dataset.retry = String(step + 1);
+                    img.src = candidates[step];
+                } else {
+                    img.onerror = null;
+                    img.classList.add("hidden");
+                    fallback.classList.remove("hidden");
+                    document.getElementById("modal-fallback-zhuyin").textContent = `${item.zhuyin} · ${item.place}`;
+                    document.getElementById("modal-fallback-msg").textContent = `找不到 game4_assets/stamp${item.id}.jpg`;
+                }
+            };
+
+            const badge = document.getElementById("modal-badge");
+            badge.className = `zhuyin-badge !w-9 !h-9 !text-base !border-0 !shadow-none ${style.badge}`;
+            badge.textContent = item.zhuyin;
+
+            document.getElementById("modal-place").textContent = item.place;
+            const regionEl = document.getElementById("modal-region");
+            regionEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${style.pill}`;
+            regionEl.textContent = item.region;
+
+            document.getElementById("modal-county").textContent = `📍 ${item.county}`;
+            document.getElementById("modal-feature").textContent = item.feature;
+
+            // 產生對應地方特色的 Google 地圖搜尋連結，並完整顯示縣市與地方特色文字
+            const searchQuery = item.mapQuery || `${item.county}${item.place}`;
+            const cleanFeatureLabel = item.feature.replace(/。$/, "");
+            const mapLink = document.getElementById("modal-map-link");
+            mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchQuery)}`;
+            mapLink.textContent = `🗺️ Google 地圖認識「${cleanFeatureLabel}」`;
+
+            const audioBtn = document.getElementById("modal-audio-btn");
+            audioBtn.textContent = "🔊 臺語發音";
+            audioBtn.onclick = () => playAudio(item.id);
+
+            modal.classList.remove("hidden");
+        }
+
+        function hideModal() {
+            const player = document.getElementById("global-audio-player");
+            if (player) {
+                player.pause();
+            }
+            document.getElementById("stamp-modal").classList.add("hidden");
+        }
+
+        function closeModal(e) {
+            if (e.target.id === "stamp-modal") {
+                hideModal();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            try {
+                initMap();
+                renderList("全部");
+            } catch (err) {
+                console.error("地圖初始化發生錯誤：", err);
+            }
+        });
+    </script>
+</body>
+</html>
