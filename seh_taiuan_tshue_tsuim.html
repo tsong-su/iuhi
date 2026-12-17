@@ -643,8 +643,72 @@ function micHelpHTML(){
     +'<button class="big-btn btn-coral" data-act="rec-retry" type="button">● 閣試一擺錄音</button>'
     +'　抑是先綴老師唸出聲練習。</div>';
 }
+var recStarting=false;
+function pickRecorderMime(){
+  if(typeof MediaRecorder==="undefined"||!MediaRecorder.isTypeSupported)return "";
+  /* iOS Safari records audio/mp4; Chrome/Firefox prefer webm/opus.
+     Never hard-code one format: ask the browser what it supports. */
+  var candidates=["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/aac"];
+  for(var i=0;i<candidates.length;i++){
+    try{if(MediaRecorder.isTypeSupported(candidates[i]))return candidates[i]}catch(e){}
+  }
+  return "";
+}
+function makeRecorder(stream){
+  var mime=pickRecorderMime();
+  if(mime){
+    try{return new MediaRecorder(stream,{mimeType:mime})}catch(e){/* fall through to default */}
+  }
+  return new MediaRecorder(stream);
+}
+function enablePlayButtons(ui,on){
+  [ui.playBtn,ui.compareBtn].forEach(function(b){
+    if(!b)return;
+    b.disabled=!on;
+    if(on)b.removeAttribute("disabled");else b.setAttribute("disabled","");
+  });
+}
+function finalizeRecording(state){
+  if(state.finalized)return;
+  if(state.cancelled||recState!==state){state.finalized=true;return}
+  var total=0;
+  state.chunks.forEach(function(c){total+=c.size||0});
+  if(total>0){
+    state.finalized=true;
+    if(state.prevUrl)URL.revokeObjectURL(state.prevUrl);
+    var blob=new Blob(state.chunks,{type:state.rec.mimeType||state.mimeType||"audio/mp4"});
+    state.url=URL.createObjectURL(blob);
+    state.btn.innerHTML="● 閣錄一擺";
+    enablePlayButtons(state.ui,true);
+    state.ui.msg.textContent="錄好矣！按「聽回放」聽看覓，閣佮老師對照。";
+    return;
+  }
+  /* Some mobile browsers (notably iOS Safari) deliver the final
+     dataavailable chunk late, or deliver nothing if stop was tapped
+     very soon after start. Wait briefly and re-check before giving up,
+     instead of silently leaving 聽回放 greyed out. */
+  if(state.finalizeTries<8){
+    state.finalizeTries++;
+    setTimeout(function(){finalizeRecording(state)},150);
+    return;
+  }
+  state.finalized=true;
+  if(state.prevUrl){
+    /* Keep the previous good take playable if this take was empty. */
+    state.url=state.prevUrl;state.prevUrl=null;
+    state.btn.innerHTML="● 閣錄一擺";
+    enablePlayButtons(state.ui,true);
+    state.ui.msg.textContent="這擺無錄著聲音，頂一擺的錄音猶原會使聽。閣錄的時，唸完才揤「停」喔。";
+  }else{
+    state.url=null;
+    state.btn.innerHTML="● 錄音";
+    enablePlayButtons(state.ui,false);
+    state.ui.msg.textContent="這擺無錄著聲音（可能揤傷緊停）。請閣揤「錄音」，唸完才揤「停」，就會使聽回放。";
+  }
+}
 function toggleRecord(s,btn,ui){
   if(recState&&recState.recording){stopRecording(false);return}
+  if(recStarting)return; /* ignore double-taps while permission prompt is up */
   var msg=ui.msg;
   if(!window.isSecureContext){
     msg.textContent="這个環境毋是安全連線（https），無法度錄音。請用瀏覽器開啟本頁閣試，抑是先綴老師唸出聲練習。";
@@ -654,38 +718,51 @@ function toggleRecord(s,btn,ui){
     msg.textContent="這个瀏覽器無法度錄音，請換 Chrome／Safari 試看覓，抑是先綴老師唸出聲練習。";
     return;
   }
+  recStarting=true;
   msg.textContent="請允許使用麥克風……";
   /* Call getUserMedia synchronously inside the click handler so the
      browser shows its permission prompt. */
   var streamPromise=(micStream&&micStream.getTracks().some(function(t){return t.readyState==="live"}))?Promise.resolve(micStream):navigator.mediaDevices.getUserMedia({audio:true});
   streamPromise.then(function(stream){
+    recStarting=false;
     micStream=stream;
     var chunks=[],rec;
-    try{rec=new MediaRecorder(stream)}catch(e){msg.textContent="錄音袂使，請閣試一擺。";return}
-    if(recState&&recState.url)URL.revokeObjectURL(recState.url);
-    var state={rec:rec,stream:stream,chunks:chunks,recording:true,url:null,btn:btn,cancelled:false};
+    try{rec=makeRecorder(stream)}catch(e){msg.textContent="錄音袂使，請閣試一擺。";return}
+    var prevUrl=(recState&&recState.url)?recState.url:null;
+    var state={rec:rec,stream:stream,chunks:chunks,recording:true,stopping:false,stopped:false,
+      finalized:false,finalizeTries:0,url:null,prevUrl:prevUrl,btn:btn,ui:ui,cancelled:false,
+      mimeType:rec.mimeType||"",startedAt:Date.now()};
     recState=state;
-    rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.ondataavailable=function(e){
+      if(e.data&&e.data.size)chunks.push(e.data);
+      /* Late chunk arriving after onstop (mobile Safari): finish now. */
+      if(state.stopped&&!state.finalized)finalizeRecording(state);
+    };
+    rec.onerror=function(){
+      state.recording=false;state.stopped=true;
+      finalizeRecording(state);
+    };
     rec.onstop=function(){
       /* Keep micStream alive for re-recording: permission asked only once. */
-      state.recording=false;
-      if(state.cancelled||recState!==state)return;
-      btn.innerHTML="● 閣錄一擺";
-      if(chunks.length){
-        var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
-        state.url=URL.createObjectURL(blob);
-        if(ui.playBtn)ui.playBtn.disabled=false;
-        if(ui.compareBtn)ui.compareBtn.disabled=false;
-        msg.textContent="錄好矣！按「聽回放」聽看覓，閣佮老師對照。";
-      }
+      state.recording=false;state.stopping=false;state.stopped=true;
+      finalizeRecording(state);
     };
     stopAudio();
-    if(ui.playBtn)ui.playBtn.disabled=true;
-    if(ui.compareBtn)ui.compareBtn.disabled=true;
-    rec.start();
+    enablePlayButtons(ui,false);
+    try{
+      /* Timeslice: collect chunks as we go instead of relying on one
+         final chunk at stop, which mobile browsers sometimes drop. */
+      rec.start(200);
+    }catch(e){
+      try{rec.start()}catch(e2){
+        state.recording=false;msg.textContent="錄音袂使，請閣試一擺。";return;
+      }
+    }
+    state.startedAt=Date.now();
     btn.innerHTML='<span class="rec-dot"></span>錄音中……揤遮停';
     msg.textContent="當咧錄音，請唸：「"+s.taigiLine+"」唸完按「停」。";
   }).catch(function(err){
+    recStarting=false;
     var name=err&&err.name;
     if(name==="NotAllowedError"||name==="SecurityError"){
       msg.innerHTML=micHelpHTML();
@@ -702,12 +779,32 @@ function toggleRecord(s,btn,ui){
 }
 function stopRecording(silent){
   if(recState&&recState.recording&&recState.rec){
-    if(silent)recState.cancelled=true;
-    try{recState.rec.stop()}catch(e){}
+    var state=recState;
+    if(silent){
+      state.cancelled=true;
+      try{state.rec.stop()}catch(e){}
+    }else if(!state.stopping){
+      state.stopping=true;
+      /* Give the encoder a minimum run time and flush pending data
+         before stopping; stopping instantly is what produced empty
+         recordings (greyed-out 聽回放) on phones/tablets. */
+      var wait=Math.max(0,900-(Date.now()-state.startedAt));
+      setTimeout(function(){
+        if(state.cancelled||recState!==state)return;
+        try{if(state.rec.state==="recording")state.rec.requestData()}catch(e){}
+        setTimeout(function(){
+          if(state.cancelled||recState!==state)return;
+          try{if(state.rec.state!=="inactive")state.rec.stop()}catch(e){
+            state.recording=false;state.stopped=true;finalizeRecording(state);
+          }
+        },150);
+      },wait);
+    }
     /* Do not stop mic tracks here; stream is reused until page closes. */
   }
   if(silent){
     if(recState&&recState.url)URL.revokeObjectURL(recState.url);
+    if(recState&&recState.prevUrl)URL.revokeObjectURL(recState.prevUrl);
     recState=null;
   }
 }
