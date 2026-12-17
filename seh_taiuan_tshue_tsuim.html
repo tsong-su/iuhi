@@ -65,7 +65,7 @@ nav.tabs{position:sticky;top:0;z-index:40;display:flex;gap:8px;justify-content:c
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.view{animation:none}html{scroll-behavior:auto}}
 
-.intro{text-align:center;font-size:clamp(16px,2.8vw,20px);font-weight:700;line-height:1.7;margin:10px auto 22px;max-width:760px}
+.intro{text-align:center;font-size:clamp(16px,2.8vw,20px);font-weight:700;line-height:1.7;margin:10px auto 22px;max-width:920px;text-wrap:balance}
 .intro .hl{color:var(--green-d);background:linear-gradient(transparent 62%,rgba(255,198,26,.55) 62%);padding:0 2px}
 @media (prefers-color-scheme: dark){.intro .hl{color:#7fe3bb}}
 .games{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:34px}
@@ -142,7 +142,7 @@ nav.tabs{position:sticky;top:0;z-index:40;display:flex;gap:8px;justify-content:c
 
 .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-top:8px}
 .panel h2{margin:0 0 4px;font-size:clamp(24px,4.5vw,32px);font-weight:900}
-.panel .how{color:var(--muted);font-weight:700;font-size:16px;line-height:1.65;margin:0 0 16px}
+.panel .how{color:var(--muted);font-weight:700;font-size:16px;line-height:1.65;margin:0 0 16px;text-wrap:balance}
 .game-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .progress{flex:1;min-width:140px;height:16px;background:var(--soft);border-radius:999px;overflow:hidden;border:2px solid var(--line)}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),var(--coral));width:0;transition:width .4s;border-radius:999px}
@@ -310,7 +310,7 @@ footer .giok{font-size:22px}
 
 <section class="view active" id="view-home">
   <p class="intro">40張郵票，37个注音符號，臺灣各縣市踅透透。<br>
-  點一張郵票，就會聽著 <span class="hl">Lîm 老師唸台語</span>：符號、縣市佮特色，認真看、斟酌聽、做伙唸！</p>
+  點一張郵票，就會聽著 <span class="hl">Lîm 老師唸台語</span>：符號、縣市佮特色，認真看、斟酌聽、<span style="white-space:nowrap">做伙唸！</span></p>
   <div class="games">
     <button class="game-card gc1" data-goto="g1"><span class="ic">👂</span><h3>聽音揣符號</h3><p>聽 Lîm 老師唸台語，uì 4張郵票當中揣出著的彼張。</p></button>
     <button class="game-card gc2" data-goto="g2"><span class="ic">🗺️</span><h3>臺灣踅透透</h3><p>看地名佮特色，佇臺灣地圖頂面點出縣市的位置。</p></button>
