@@ -333,7 +333,7 @@ footer .giok{font-size:22px}
 
 <section class="view" id="view-g2"><div class="panel">
   <h2>🗺️ 臺灣踅透透</h2>
-  <p class="how">題目予你注音符號、地名佮特色，請佇地圖頂面點出伊佇佗一个縣市。點tio̍h，縣市會爍一下，郵票彈出來，閣有聲音，綴咧唸看覓。</p>
+  <p class="how">題目是注音符號、地名佮特色，請佇地圖頂面點出伊佇是佗一个縣市。若有需要提示請點「提示：佇佗一个縣市？」縣市會爍一下，才閣點爍的所在，就會出現郵票，閣有聽音檔，錄音綴咧唸看覓。</p>
   <div class="game-top">
     <span class="qcount" id="g2-count"></span>
     <span class="progress"><i id="g2-bar"></i></span>
@@ -352,7 +352,7 @@ footer .giok{font-size:22px}
 
 <section class="view" id="view-g5"><div class="panel">
   <h2>🚶 咱來踅臺灣</h2>
-  <p class="how">照注音符號的順序，ㄅ、ㄆ、ㄇ、ㄈ……一站一站踅臺灣。走到佗一站，郵票就囥佇彼个縣市，聽老師唸，綴咧唸看覓。踅到上尾的「好」，規个臺灣就集滿矣！</p>
+  <p class="how">照ㄅ、ㄆ、ㄇ、ㄈ…的順序，一站一站踅臺灣。行到佗一站，郵票就會囥佇彼个縣市，聽老師唸，閣綴咧唸看覓。行到上尾站的「好」，規个注音符號郵票就收集滿矣！</p>
   <div class="game-top">
     <span class="qcount" id="g5-count"></span>
     <span class="progress"><i id="g5-bar"></i></span>
@@ -567,7 +567,7 @@ function openStamp(s){
     +'<div class="sym">'+s.symbol+'</div>'
     +'<div class="where">'+esc(whereText(s))+'</div>'
     +'<div class="feat">特色：'+esc(s.feature)+'　・　第 '+s.series+' 輯</div>'
-    +'<div class="taigi-line"><small>Lîm 老師台語按呢唸</small>'+esc(s.taigiLine)+'</div>'
+    +'<div class="taigi-line">'+esc(s.taigiLine)+'</div>'
     +'<div class="btn-row"><button class="big-btn btn-green" id="m-taigi">▶ 綴我唸</button></div>'
     +'</div></div>'
     +'<div class="practice"><h4>🎤 綴唸練習</h4>'
@@ -902,7 +902,7 @@ function g1Answer(id,btn){
     $(".cap",btn).textContent=s.symbol+"・"+s.place;
     $$("#g1-body .opt").forEach(function(b){b.disabled=true});
     fb.className="feedback good";
-    fb.textContent="答對矣！"+s.taigiLine;
+    fb.textContent="著！真𠢕呢！答案是"+s.taigiLine;
     var k=$("#g1-knowledge");k.innerHTML=knowledge(s);k.classList.add("show");
     addScore(10,1,0);
     playTaigi(s,null);
@@ -1045,7 +1045,7 @@ function g3Start(){
   g3.pairs=sample(STAMPS,6);g3.selSym=null;g3.selStamp=null;g3.done=0;
   $("#g3-count").textContent="配對 0 / 6";
   $("#g3-bar").style.width="0%";
-  $("#g3-feedback").textContent="先點一个符號，閣點伊的郵票。";
+  $("#g3-feedback").textContent="先點一个符號，閣點伊對應的郵票。";
   $("#g3-feedback").className="feedback";
   $("#g3-actions").innerHTML="";
   var syms=shuffle(g3.pairs),stamps=shuffle(g3.pairs);
@@ -1071,7 +1071,7 @@ function g3Pick(kind,btn){
   }
   if(!g3.selSym||!g3.selStamp){
     fb.className="feedback";
-    fb.textContent=g3.selSym?"好，閣點「"+STAMPS[+g3.selSym.dataset.id-1].symbol+"」的郵票。":"先點一个符號，閣點伊的郵票。";
+    fb.textContent=g3.selSym?"好，閣點「"+STAMPS[+g3.selSym.dataset.id-1].symbol+"」的郵票。":"先點一个符號，閣點伊對應的郵票。";
     return;
   }
   var symBtn=g3.selSym,stampBtn=g3.selStamp;
@@ -1191,7 +1191,7 @@ function g4Answer(btn){
     btn.classList.add("correct","pop");
     $$("#g4-body .choice").forEach(function(b){b.disabled=true});
     fb.className="feedback good";
-    fb.textContent="答對矣！"+s.taigiLine;
+    fb.textContent="著！足𠢕的！答案是"+s.taigiLine;
     var k=$("#g4-knowledge");k.innerHTML=knowledge(s);k.classList.add("show");
     addScore(g4.level==="hard"?15:10,1,0);
     playTaigi(s,null);
@@ -1329,7 +1329,7 @@ function g5Render(autoplay){
     +'<div class="where">'+esc(whereText(s))+'</div>'
     +'<div class="feat">特色：'+esc(s.feature)+'　・　第 '+s.series+' 輯</div>'
     +'<img class="big" src="'+ASSET_DATA[s.stampImage]+'" alt="「'+s.symbol+'」郵票：'+esc(whereText(s))+' '+esc(s.feature)+'">'
-    +'<div class="taigi-line"><small>Lîm 老師台語按呢唸</small>'+esc(s.taigiLine)+'</div>';
+    +'<div class="taigi-line">'+esc(s.taigiLine)+'</div>';
   var last=g5.idx>=39;
   $("#g5-actions").innerHTML=practiceHTML()
     +'<div class="station-nav">'
