@@ -31,7 +31,7 @@ body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 button{font-family:inherit;cursor:pointer}
 img{display:block;max-width:100%}
-.wrap{max-width:1080px;margin:0 auto;padding:0 16px 64px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px 64px}
 
 header{padding:22px 0 6px;text-align:center}
 .brand{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
@@ -142,7 +142,8 @@ nav.tabs{position:sticky;top:0;z-index:40;display:flex;gap:8px;justify-content:c
 
 .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-top:8px}
 .panel h2{margin:0 0 4px;font-size:clamp(24px,4.5vw,32px);font-weight:900}
-.panel .how{color:var(--muted);font-weight:700;font-size:16px;line-height:1.65;margin:0 0 16px;text-wrap:balance}
+.panel .how{color:var(--muted);font-weight:700;font-size:clamp(12.5px,1.05vw,14.2px);letter-spacing:-.015em;line-height:1.65;margin:0 0 16px;width:100%;text-wrap:balance}
+@media(max-width:640px){.panel .how{font-size:15px;letter-spacing:0}}
 .game-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .progress{flex:1;min-width:140px;height:16px;background:var(--soft);border-radius:999px;overflow:hidden;border:2px solid var(--line)}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),var(--coral));width:0;transition:width .4s;border-radius:999px}
